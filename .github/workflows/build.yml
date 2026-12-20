@@ -18,6 +18,12 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 35 build tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
@@ -25,6 +31,43 @@ jobs:
 
       - name: Build Debug APK
         run: gradle assembleDebug
+
+      - name: Sign and verify APK
+        run: |
+          set -euo pipefail
+          keystore="$RUNNER_TEMP/healthians-autofill.keystore"
+          unsigned_apk="app/build/outputs/apk/debug/app-debug.apk"
+          signed_apk="$RUNNER_TEMP/app-debug-signed.apk"
+          password="$(openssl rand -hex 32)"
+          apksigner="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+
+          keytool -genkeypair -noprompt \
+            -keystore "$keystore" \
+            -storepass "$password" \
+            -keypass "$password" \
+            -alias healthians-autofill \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=HealthiansAutoFill CI,O=GitHub Actions,C=US"
+
+          "$apksigner" sign \
+            --ks "$keystore" \
+            --ks-key-alias healthians-autofill \
+            --ks-pass "pass:$password" \
+            --key-pass "pass:$password" \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --out "$signed_apk" \
+            "$unsigned_apk"
+
+          "$apksigner" verify --verbose \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            "$signed_apk"
+          mv "$signed_apk" "$unsigned_apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
