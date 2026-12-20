@@ -64,11 +64,11 @@ jobs:
             --out "$signed_apk" \
             "$unsigned_apk"
 
-          "$apksigner" verify --verbose \
-            --v1-signing-enabled true \
-            --v2-signing-enabled true \
-            --v3-signing-enabled true \
-            "$signed_apk"
+          verification_output="$("$apksigner" verify --verbose "$signed_apk")"
+          printf '%s\n' "$verification_output"
+          grep -Fq "Verified using v1 scheme (JAR signing): true" <<< "$verification_output"
+          grep -Fq "Verified using v2 scheme (APK Signature Scheme v2): true" <<< "$verification_output"
+          grep -Fq "Verified using v3 scheme (APK Signature Scheme v3): true" <<< "$verification_output"
           mv "$signed_apk" "$unsigned_apk"
 
       - name: Upload APK
