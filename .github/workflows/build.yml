@@ -61,10 +61,11 @@ jobs:
             --v1-signing-enabled true \
             --v2-signing-enabled true \
             --v3-signing-enabled true \
+            --min-sdk-version 24 \
             --out "$signed_apk" \
             "$unsigned_apk"
 
-          verification_output="$("$apksigner" verify --verbose "$signed_apk")"
+          verification_output="$("$apksigner" verify --verbose --min-sdk-version 23 "$signed_apk")"
           printf '%s\n' "$verification_output"
           grep -Fq "Verified using v1 scheme (JAR signing): true" <<< "$verification_output"
           grep -Fq "Verified using v2 scheme (APK Signature Scheme v2): true" <<< "$verification_output"

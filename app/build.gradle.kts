@@ -7,14 +7,6 @@ android {
     namespace = "com.example.healthiansautofill"
     compileSdk = 35
 
-    signingConfigs {
-        getByName("debug") {
-            enableV1Signing = true
-            enableV2Signing = true
-            enableV3Signing = true
-        }
-    }
-
     defaultConfig {
         applicationId = "com.example.healthiansautofill"
         minSdk = 24
