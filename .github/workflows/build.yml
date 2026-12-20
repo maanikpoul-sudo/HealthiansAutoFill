@@ -3,6 +3,8 @@ name: Build Android APK
 on:
   push:
     branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
   workflow_dispatch:
 
 jobs:
@@ -31,15 +33,15 @@ jobs:
         with:
           gradle-version: '8.5'
 
-      - name: Build Debug APK
-        run: gradle assembleDebug
+      - name: Build Release APK
+        run: gradle assembleRelease
 
       - name: Sign and verify APK
         run: |
           set -euo pipefail
           keystore="$RUNNER_TEMP/healthians-autofill.keystore"
-          unsigned_apk="app/build/outputs/apk/debug/app-debug.apk"
-          signed_apk="$RUNNER_TEMP/app-debug-signed.apk"
+          unsigned_apk="app/build/outputs/apk/release/app-release-unsigned.apk"
+          signed_apk="app/build/outputs/apk/release/app-release.apk"
           password="$(openssl rand -hex 32)"
           apksigner="$ANDROID_HOME/build-tools/35.0.0/apksigner"
 
@@ -65,15 +67,14 @@ jobs:
             --out "$signed_apk" \
             "$unsigned_apk"
 
-          verification_output="$("$apksigner" verify --verbose --min-sdk-version 23 "$signed_apk")"
+          verification_output="$("$apksigner" verify --verbose --min-sdk-version 24 "$signed_apk")"
           printf '%s\n' "$verification_output"
           grep -Fq "Verified using v1 scheme (JAR signing): true" <<< "$verification_output"
           grep -Fq "Verified using v2 scheme (APK Signature Scheme v2): true" <<< "$verification_output"
           grep -Fq "Verified using v3 scheme (APK Signature Scheme v3): true" <<< "$verification_output"
-          mv "$signed_apk" "$unsigned_apk"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: HealthiansAutoFill-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/release/app-release.apk
